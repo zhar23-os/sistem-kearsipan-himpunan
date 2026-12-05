@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sistem Kearsipan Digital Terintegrasi</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f4f6f9;--sf:#fff;--tx:#1b2430;--mu:#6a7686;--bd:#dde3ea;--pr:#1f5fbf;--pt:#fff;--ac:#e8f0fc;--dg:#c0392b;--ok:#1e8a52}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12161c;--sf:#1b2129;--tx:#e6ebf1;--mu:#93a0b0;--bd:#2d3641;--pr:#5b9bf0;--pt:#0c1118;--ac:#223149;--dg:#ef6b5d;--ok:#4cc58a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12161c;--sf:#1b2129;--tx:#e6ebf1;--mu:#93a0b0;--bd:#2d3641;--pr:#5b9bf0;--pt:#0c1118;--ac:#223149;--dg:#ef6b5d;--ok:#4cc58a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{margin:0 0 .6em}h2{font-size:20px}h3{font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--sf)}
+label{display:block;font-size:12px;color:var(--mu);margin:10px 0 3px}
+.btn{background:var(--pr);color:var(--pt);border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+.btn.o{background:transparent;color:var(--pr);border:1px solid var(--pr)}.btn.d{background:var(--dg);color:#fff}.btn.s{padding:4px 9px;font-size:12px}
+#app{display:none;min-height:100vh}
+aside{position:fixed;inset:0 auto 0 0;width:230px;background:var(--sf);border-right:1px solid var(--bd);padding:16px 10px;overflow:auto;padding-top:calc(16px + env(safe-area-inset-top,0px))}
+aside .lg{font-weight:700;font-size:15px;padding:0 8px 12px;color:var(--pr)}
+aside .gr{font-size:11px;text-transform:uppercase;color:var(--mu);padding:12px 8px 4px;letter-spacing:.05em}
+aside a{display:block;padding:7px 10px;border-radius:8px;color:var(--tx);text-decoration:none;cursor:pointer}
+aside a.on,aside a:hover{background:var(--ac);color:var(--pr)}aside a.sub{margin-left:10px}
+main{margin-left:230px;padding:22px;max-width:1100px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.st{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px}.st b{display:block;font-size:26px;color:var(--pr)}.st span{color:var(--mu);font-size:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}td.w{white-space:normal;min-width:160px}th{font-size:12px;color:var(--mu);text-transform:uppercase}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;background:var(--ac);color:var(--pr)}.tag.k{color:var(--ok)}
+.al{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.al button{width:34px;height:34px;border:1px solid var(--bd);background:var(--sf);border-radius:8px;cursor:pointer;font-weight:600}.al button.on{background:var(--pr);color:var(--pt)}.al button.z{opacity:.4}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0}.bar i{display:block;height:10px;background:var(--pr);border-radius:5px}
+.pg{display:flex;gap:6px;justify-content:center;margin-top:12px;flex-wrap:wrap}.pg button{padding:4px 10px;border:1px solid var(--bd);background:var(--sf);border-radius:6px;cursor:pointer}.pg .on{background:var(--pr);color:var(--pt)}
+.ix{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.ix div{background:var(--ac);border-radius:8px;padding:8px 10px}.ix small{display:block;color:var(--mu)}
+iframe,.pv img{width:100%;height:520px;border:1px solid var(--bd);border-radius:8px;background:#fff}.pv img{height:auto;max-height:600px;object-fit:contain}
+.err{color:var(--dg);font-size:12px}.mu{color:var(--mu)}
+#lg{max-width:340px;margin:12vh auto;padding:0 16px}
+#tg{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:16px;background:var(--tx);color:var(--bg);padding:9px 14px;border-radius:8px;display:none;z-index:9}
+#mb{display:none}
+@media(max-width:760px){aside{transform:translateX(-100%);transition:.2s;z-index:5}aside.open{transform:none}main{margin-left:0;padding:14px}#mb{display:inline-block;margin-bottom:10px}}
+</style></head><body>
+<div id="lg"><div class="card"><h2>Kearsipan Digital</h2><p class="mu">Satu Arsip, Empat Sistem Indeks, Satu Sumber Data.</p>
+<label>Username</label><input id="lu" value="admin"><label>Password</label><input id="lp" type="password" value="admin123">
+<p class="err" id="le"></p><button class="btn" style="width:100%" id="lb">Masuk</button><p class="mu" style="font-size:12px">Demo: admin / admin123</p></div></div>
+<div id="app"><aside id="sd"></aside><main><button class="btn o s" id="mb">☰ Menu</button><div id="v"></div></main></div>
+<div id="tg"></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let db=null,A=[],S={},orgName='HIMA',per=8;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const fd=d=>{if(!d)return'-';const[y,m,t]=d.split('-');return +t+' '+MN[m-1]+' '+y};
+const toast=m=>{const t=$('#tg');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)};
+// ---- storage: satu object store, satu record per arsip (file disimpan sekali di record itu)
+const req=r=>new Promise((s,j)=>{r.onsuccess=()=>s(r.result);r.onerror=()=>j(r.error)});
+const st=m=>db.transaction('arsip',m).objectStore('arsip');
+async function init(){try{db=await new Promise((r,j)=>{const q=indexedDB.open('arsip-db',1);q.onupgradeneeded=()=>q.result.createObjectStore('arsip',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});A=await req(st('readonly').getAll())}catch(e){db=null}
+ try{orgName=localStorage.getItem('org')||'HIMA'}catch(e){}}
+async function save(r){if(db){r.id=await req(st('readwrite').put(r))}else if(!r.id){r.id=Date.now();A.push(r)}
+ if(!A.includes(r)){const i=A.findIndex(x=>x.id==r.id);i<0?A.push(r):A[i]=r}}
+async function del(id){if(db)await req(st('readwrite').delete(id));A=A.filter(x=>x.id!=id)}
+// ---- 4 indeks diturunkan dari metadata; semuanya hanya menyimpan ID arsip yang sama
+const huruf=a=>((a.nama_pengirim_penerima||'?').trim()[0]||'?').toUpperCase();
+function buildIndex(){const ix={abjad:{},nomor:{},nama:{},tanggal:{}};
+ A.forEach(a=>{(ix.abjad[huruf(a)]??=[]).push(a.id);(ix.nomor[a.nomor_surat]??=[]).push(a.id);(ix.nama[a.nama_pengirim_penerima]??=[]).push(a.id);(ix.tanggal[a.tanggal_surat]??=[]).push(a.id)});return ix}
+const byId=id=>A.find(a=>a.id==id);
+const lc=s=>String(s||'').toLowerCase();const BID=[['Akademik','Akademik','bidang-akademik'],['Penelitian dan Pengembangan (LITBANG)','LITBANG','bidang-litbang'],['Pembinaan Aparatur Organisasi (PAO)','PAO','bidang-pao'],['Minat Bakat dan Keagamaan (MINBAT)','MINBAT','bidang-minbat'],['Komunikasi dan Informasi (KOMINFO)','KOMINFO','bidang-kominfo']];const bs=n=>(BID.find(b=>b[0]==n)||[0,n])[1];
+// ---- shared table + pagination
+function tbl(list,key){const p=S[key+'p']||1,n=Math.max(1,Math.ceil(list.length/per));const pg=Math.min(p,n);const rows=list.slice((pg-1)*per,pg*per);
+ if(!list.length)return'<p class="mu">Tidak ada arsip ditemukan.</p>';
+ return`<div class="tw"><table><tr><th>No</th><th>Bidang</th><th>Perihal</th><th>Nomor Surat</th><th>Pengirim/Penerima</th><th>Tanggal</th><th>Jenis</th><th>File</th><th>Aksi</th></tr>`+
+ rows.map((a,i)=>`<tr><td>${(pg-1)*per+i+1}</td><td><span class="tag">${esc(a.bidang?bs(a.bidang):'-')}</span></td><td class="w">${esc(a.perihal)}</td><td>${esc(a.nomor_surat)}</td><td>${esc(a.nama_pengirim_penerima)}</td><td>${fd(a.tanggal_surat)}</td><td><span class="tag ${a.jenis_surat=='Surat Keluar'?'k':''}">${esc(a.jenis_surat)}</span></td><td>${esc(a.nama_file)}</td><td>
+ <button class="btn o s" data-a="view" data-id="${a.id}">Lihat</button> <button class="btn o s" data-a="dl" data-id="${a.id}">Download</button> <button class="btn o s" data-a="edit" data-id="${a.id}">Edit</button> <button class="btn d s" data-a="del" data-id="${a.id}">Hapus</button></td></tr>`).join('')+
+ `</table></div><div class="pg">`+(n>1?Array.from({length:n},(_,i)=>`<button class="${i+1==pg?'on':''}" data-a="pg" data-k="${key}" data-p="${i+1}">${i+1}</button>`).join(''):'')+`</div><p class="mu" style="text-align:center;margin:6px 0 0">${list.length} arsip</p>`}
+const sortNew=l=>[...l].sort((a,b)=>b.tanggal_surat.localeCompare(a.tanggal_surat));
+// ---- views
+const MENU=[['dashboard','Dashboard'],['G','Arsip'],['daftar','Semua Arsip','s'],['upload','Upload Arsip','s'],['G','Arsip Berdasarkan Bidang'],['bidang-semua','Semua Bidang','s'],['bidang-akademik','Akademik','s'],['bidang-litbang','LITBANG','s'],['bidang-pao','PAO','s'],['bidang-minbat','MINBAT','s'],['bidang-kominfo','KOMINFO','s'],['G','Sistem Kearsipan'],['abjad','Sistem Abjad','s'],['nomor','Sistem Nomor','s'],['nama','Sistem Nama','s'],['tanggal','Sistem Tanggal','s'],['G',''],['cari','Pencarian Arsip'],['pengaturan','Pengaturan']];
+function menu(cur){$('#sd').innerHTML=`<div class="lg">📁 Kearsipan ${esc(orgName)}</div>`+MENU.map(m=>m[0]=='G'?`<div class="gr">${m[1]}</div>`:`<a class="${m[2]||''} ${m[0]==cur?'on':''}" data-nav="${m[0]}">${m[1]}</a>`).join('')+`<a data-a="logout" style="margin-top:14px;color:var(--dg)">Keluar</a>`}
+function go(v,keep){if(!keep)S={};location.hash=v;show(v)}
+function show(v){v=v||'dashboard';menu(v);$('#sd').classList.remove('open');(V[v]||V.dashboard)();scrollTo(0,0)}
+const V={};
+V.dashboard=()=>{const now=new Date().toISOString().slice(0,7),th=A.filter(a=>a.tanggal_surat.startsWith(now)).length,
+ mk=A.filter(a=>a.jenis_surat=='Surat Masuk').length,kl=A.length-mk,yr={};A.forEach(a=>{const y=a.tanggal_surat.slice(0,4);yr[y]=(yr[y]||0)+1});const mx=Math.max(1,...Object.values(yr));
+ $('#v').innerHTML=`<h2>Dashboard</h2><div class="card"><div class="row"><input id="q" placeholder="Cari arsip: perihal, nomor, nama, tanggal…"><button class="btn" style="flex:0" id="qb">Cari</button></div></div>
+ <div class="grid"><div class="st"><b>${A.length}</b><span>Total arsip</span></div><div class="st"><b>${mk}</b><span>Surat masuk</span></div><div class="st"><b>${kl}</b><span>Surat keluar</span></div><div class="st"><b>${th}</b><span>Arsip bulan ini</span></div></div>
+ <div class="row"><div class="card"><h3>Arsip per tahun</h3>${Object.keys(yr).sort().map(y=>`<div class="bar"><span style="width:44px">${y}</span><i style="width:${yr[y]/mx*70}%"></i><b>${yr[y]}</b></div>`).join('')||'<p class="mu">Belum ada data.</p>'}</div>
+ <div class="card"><h3>Statistik jenis surat</h3><div class="bar"><span style="width:90px">Surat Masuk</span><i style="width:${A.length?mk/A.length*60:0}%"></i><b>${mk}</b></div><div class="bar"><span style="width:90px">Surat Keluar</span><i style="width:${A.length?kl/A.length*60:0}%"></i><b>${kl}</b></div></div></div>
+ <h3>Arsip Berdasarkan Bidang</h3><div class="grid">${BID.map(b=>`<div class="st" style="cursor:pointer" data-nav="${b[2]}"><b>${A.filter(a=>a.bidang==b[0]).length}</b><span>${b[1]} (arsip)</span></div>`).join('')}</div>${A.some(a=>!a.bidang)?`<p class="mu">${A.filter(a=>!a.bidang).length} arsip lama belum memiliki bidang. Buka Edit untuk menetapkannya.</p>`:''}<div class="card"><h3>Arsip terbaru</h3>${A.length?`<div class="tw"><table>`+[...A].sort((a,b)=>b.id-a.id).slice(0,5).map(a=>`<tr><td class="w">${esc(a.perihal)}</td><td>${esc(a.nomor_surat)}</td><td>${fd(a.tanggal_surat)}</td><td><button class="btn o s" data-a="view" data-id="${a.id}">Lihat</button></td></tr>`).join('')+`</table></div>`:'<p class="mu">Belum ada arsip. Mulai dengan Upload Arsip.</p>'}</div>`;
+ const f=()=>{S={q:$('#q').value};go('cari',true)};$('#qb').onclick=f;$('#q').onkeydown=e=>e.key=='Enter'&&f()};
+V.daftar=()=>{$('#v').innerHTML=`<h2>Semua Arsip</h2><div class="card" id="r"></div>`;$('#r').innerHTML=tbl(sortNew(A),'dl')};
+function bidangView(k){const b=BID.find(x=>x[2]==k),base=b?A.filter(a=>a.bidang==b[0]):A;$('#v').innerHTML=`<h2>${b?esc(b[0]):'Semua Bidang'}</h2>`+(b?'':`<div class="grid">${BID.map(x=>`<div class="st" style="cursor:pointer" data-nav="${x[2]}"><b>${A.filter(a=>a.bidang==x[0]).length}</b><span>${x[1]}</span></div>`).join('')}</div>`)+`<div class="card" id="r"></div>`;$('#r').innerHTML=tbl(sortNew(base),'bd')}
+['bidang-semua',...BID.map(b=>b[2])].forEach(k=>V[k]=()=>bidangView(k));
+function formView(rec){const e=!!rec;rec=rec||{jenis_surat:'Surat Masuk'};
+ $('#v').innerHTML=`<h2>${e?'Edit Arsip':'Upload Arsip'}</h2><div class="card"><form id="f" onsubmit="return false">
+ ${e?`<p class="mu">File: <b>${esc(rec.nama_file)}</b> (tersimpan satu kali, tidak diubah saat edit)</p>`:`<label>Upload File *</label><input type="file" id="fl">`}
+ <label>Bidang/Divisi Pemilik Arsip *</label><select id="bd"><option value="">-- Pilih bidang --</option>${BID.map(b=>`<option value="${esc(b[0])}" ${rec.bidang==b[0]?'selected':''}>${esc(b[0])}</option>`).join('')}</select><label>Perihal Surat *</label><input id="pf" value="${esc(rec.perihal)}"><div class="row"><div><label>Nomor Surat *</label><input id="nm" value="${esc(rec.nomor_surat)}" placeholder="015/HIMA/2026"></div>
+ <div><label>Nama Pengirim/Penerima *</label><input id="nn" value="${esc(rec.nama_pengirim_penerima)}"></div></div>
+ <div class="row"><div><label>Tanggal Surat *</label><input type="date" id="tg2" value="${esc(rec.tanggal_surat)}"></div>
+ <div><label>Jenis Surat *</label><select id="js"><option ${rec.jenis_surat=='Surat Masuk'?'selected':''}>Surat Masuk</option><option ${rec.jenis_surat=='Surat Keluar'?'selected':''}>Surat Keluar</option></select></div></div>
+ <label>Keterangan</label><textarea id="kt" rows="3">${esc(rec.keterangan)}</textarea><p class="err" id="er"></p>
+ <button class="btn" id="sv">${e?'Simpan Perubahan':'Simpan Arsip'}</button> <button class="btn o" id="bt" type="button">Batal</button></form></div>`;
+ $('#bt').onclick=()=>go(e?'daftar':'dashboard');
+ $('#sv').onclick=async()=>{const g=i=>$('#'+i).value.trim(),file=e?1:$('#fl').files[0],m={bidang:g('bd'),perihal:g('pf'),nomor_surat:g('nm'),nama_pengirim_penerima:g('nn'),tanggal_surat:g('tg2')};
+  if(!file||Object.values(m).some(x=>!x)){$('#er').textContent='Semua field bertanda * wajib diisi.';return}
+  if(A.some(a=>a.nomor_surat==m.nomor_surat&&a.id!=rec.id)&&!confirm('Nomor surat sudah ada. Tetap simpan?'))return;
+  const now=new Date().toISOString();Object.assign(rec,m,{jenis_surat:$('#js').value,keterangan:g('kt'),updated_at:now});
+  if(!e){const f=$('#fl').files[0];Object.assign(rec,{nama_file:f.name,file_path:'arsip/'+Date.now()+'_'+f.name,file_type:f.type,file_blob:f,created_at:now})}
+  try{await save(rec)}catch(x){$('#er').textContent='Gagal menyimpan: '+x.message;return}
+  toast(e?'Metadata dan 4 indeks diperbarui':'Arsip tersimpan dan diindeks (abjad, nomor, nama, tanggal)');detail(rec.id)}}
+V.upload=()=>formView();
+function detail(id){const a=byId(id);if(!a)return go('daftar');menu('daftar');const b=a.file_blob,u=b?URL.createObjectURL(b):'',t=a.file_type||'';
+ const pv=!b?'<p class="mu">File tidak tersedia.</p>':t.includes('pdf')?`<iframe src="${u}"></iframe>`:t.startsWith('image')?`<div class="pv"><img src="${u}"></div>`:`<p class="mu">Preview tidak tersedia untuk tipe ini. Gunakan Download.</p>`;
+ $('#v').innerHTML=`<h2>Detail Arsip <small class="mu">#${a.id}</small></h2><div class="card">${pv}</div><div class="card"><table>
+ ${[['Bidang Pemilik Arsip',a.bidang||'-'],['Perihal',a.perihal],['Nomor Surat',a.nomor_surat],['Pengirim/Penerima',a.nama_pengirim_penerima],['Tanggal',fd(a.tanggal_surat)],['Jenis Surat',a.jenis_surat],['Keterangan',a.keterangan||'-'],['File',a.nama_file]].map(r=>`<tr><th style="width:170px">${r[0]}</th><td class="w">${esc(r[1])}</td></tr>`).join('')}</table>
+ <p><button class="btn" data-a="dl" data-id="${a.id}">Download</button> <button class="btn o" data-a="edit" data-id="${a.id}">Edit</button> <button class="btn o" data-nav="daftar">Kembali</button></p></div>
+ <div class="card"><h3>Indeks Kearsipan <span class="tag">ID arsip sama: ${a.id}</span></h3><div class="ix"><div><small>Bidang</small>${esc(a.bidang?bs(a.bidang):'-')}</div><div><small>Abjad</small>${esc(huruf(a))}</div><div><small>Nomor</small>${esc(a.nomor_surat)}</div><div><small>Nama</small>${esc(a.nama_pengirim_penerima)}</div><div><small>Tanggal</small>${fd(a.tanggal_surat)}</div></div></div>`}
+function filt(inputs,fn,key){ $$(inputs).forEach(i=>i.oninput=()=>{S[key+'p']=1;fn()}) }
+V.abjad=()=>{const ix=buildIndex();S.h=S.h||'';
+ $('#v').innerHTML=`<h2>Sistem Abjad</h2><div class="card"><p class="mu">Dikelompokkan berdasarkan huruf awal nama pengirim/penerima.</p><div class="al">`+'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(h=>`<button class="${S.h==h?'on':''} ${ix.abjad[h]?'':'z'}" data-a="hh" data-h="${h}" title="${(ix.abjad[h]||[]).length} arsip">${h}</button>`).join('')+
+ `</div><div class="row"><input id="s1" placeholder="Cari dalam hasil…" value="${esc(S.s||'')}"><select id="s2"><option value="">Semua jenis</option><option>Surat Masuk</option><option>Surat Keluar</option></select></div></div><div class="card" id="r"></div>`;
+ $('#s2').value=S.j||'';const run=()=>{S.s=$('#s1').value;S.j=$('#s2').value;let l=A.filter(a=>(!S.h||huruf(a)==S.h)&&(!S.j||a.jenis_surat==S.j)&&lc(a.perihal+a.nama_pengirim_penerima+a.nomor_surat).includes(lc(S.s)));
+  const g={};l.sort((a,b)=>a.nama_pengirim_penerima.localeCompare(b.nama_pengirim_penerima)).forEach(a=>(g[huruf(a)]??=[]).push(a));
+  $('#r').innerHTML=Object.keys(g).sort().map(h=>`<h3>${h}</h3>`+g[h].map(a=>`<div style="padding:4px 0">• <b>${esc(a.nama_pengirim_penerima)}</b> → <a href="#" data-a="view" data-id="${a.id}">${esc(a.perihal)}</a></div>`).join('')).join('')||'<p class="mu">Tidak ada arsip.</p>'};
+ $('#s1').oninput=$('#s2').oninput=run;run()};
+V.nomor=()=>{$('#v').innerHTML=`<h2>Sistem Nomor</h2><div class="card"><input id="s1" placeholder="Cari nomor surat (sebagian), mis. 015" value="${esc(S.s||'')}"></div><div class="card" id="r"></div>`;
+ const run=()=>{S.s=$('#s1').value;const l=A.filter(a=>lc(a.nomor_surat).includes(lc(S.s))).sort((a,b)=>a.nomor_surat.localeCompare(b.nomor_surat,undefined,{numeric:true}));
+  $('#r').innerHTML=l.map(a=>`<div style="padding:5px 0;border-bottom:1px solid var(--bd)"><b>${esc(a.nomor_surat)}</b> – <a href="#" data-a="view" data-id="${a.id}">${esc(a.perihal)}</a> <span class="mu">(${fd(a.tanggal_surat)})</span></div>`).join('')||'<p class="mu">Tidak ada arsip.</p>'};$('#s1').oninput=run;run()};
+V.nama=()=>{$('#v').innerHTML=`<h2>Sistem Nama</h2><div class="card"><input id="s1" placeholder="Ketik nama pengirim/penerima (sebagian kata)" value="${esc(S.s||'')}"></div><div class="card" id="r"></div>`;
+ const run=()=>{S.s=$('#s1').value;const l=A.filter(a=>lc(a.nama_pengirim_penerima).includes(lc(S.s))).sort((a,b)=>a.nama_pengirim_penerima.localeCompare(b.nama_pengirim_penerima));
+  $('#r').innerHTML=l.map(a=>`<div style="padding:5px 0;border-bottom:1px solid var(--bd)"><b>${esc(a.nama_pengirim_penerima)}</b> – <a href="#" data-a="view" data-id="${a.id}">${esc(a.perihal)}</a> <span class="mu">(${esc(a.nomor_surat)})</span></div>`).join('')||'<p class="mu">Tidak ada arsip.</p>'};$('#s1').oninput=run;run()};
+V.tanggal=()=>{$('#v').innerHTML=`<h2>Sistem Tanggal</h2><div class="card"><div class="row"><div><label>Tanggal tertentu</label><input type="date" id="d1"></div><div><label>Bulan</label><input type="month" id="d2"></div><div><label>Tahun</label><input type="number" id="d3" placeholder="2026" min="1990" max="2100"></div></div>
+ <div class="row"><div><label>Rentang: dari</label><input type="date" id="d4"></div><div><label>sampai</label><input type="date" id="d5"></div></div><p><button class="btn o s" id="rs">Reset</button></p></div><div class="card" id="r"></div>`;
+ const run=()=>{const[d1,d2,d3,d4,d5]=[1,2,3,4,5].map(i=>$('#d'+i).value);const l=sortNew(A.filter(a=>{const t=a.tanggal_surat;return(!d1||t==d1)&&(!d2||t.startsWith(d2))&&(!d3||t.startsWith(d3))&&(!d4||t>=d4)&&(!d5||t<=d5)}));
+  $('#r').innerHTML=l.map(a=>`<div style="padding:5px 0;border-bottom:1px solid var(--bd)"><b>${fd(a.tanggal_surat)}</b> – <a href="#" data-a="view" data-id="${a.id}">${esc(a.perihal)}</a> <span class="mu">(${esc(a.nama_pengirim_penerima)})</span></div>`).join('')||'<p class="mu">Tidak ada arsip pada periode ini.</p>'};
+ $$('#d1,#d2,#d3,#d4,#d5').forEach(i=>i.oninput=run);$('#rs').onclick=()=>{$$('#d1,#d2,#d3,#d4,#d5').forEach(i=>i.value='');run()};run()};
+V.cari=()=>{$('#v').innerHTML=`<h2>Pencarian Arsip</h2><div class="card"><label>Pencarian bebas (perihal, nomor, nama, tanggal, jenis)</label><input id="q" value="${esc(S.q||'')}" placeholder="mis. Rapat atau Ahmad">
+ <h3 style="margin-top:14px">Filter gabungan</h3><div class="row"><div><label>Nama</label><input id="fn"></div><div><label>Bidang</label><select id="fb"><option value="">Semua</option>${BID.map(b=>`<option value="${esc(b[0])}">${b[1]}</option>`).join('')}</select></div><div><label>Jenis</label><select id="fj"><option value="">Semua</option><option>Surat Masuk</option><option>Surat Keluar</option></select></div><div><label>Tahun</label><input id="fy" type="number" placeholder="2026"></div></div></div><div class="card" id="r"></div>`;
+ const run=()=>{S.q=$('#q').value;const q=lc(S.q),n=lc($('#fn').value),j=$('#fj').value,y=$('#fy').value,bd=$('#fb').value;
+  const l=sortNew(A.filter(a=>lc([a.perihal,a.nomor_surat,a.nama_pengirim_penerima,a.tanggal_surat,fd(a.tanggal_surat),a.jenis_surat,a.keterangan,a.bidang].join(' ')).includes(q)&&lc(a.nama_pengirim_penerima).includes(n)&&(!bd||a.bidang==bd)&&(!j||a.jenis_surat==j)&&(!y||a.tanggal_surat.startsWith(y))));
+  $('#r').innerHTML=tbl(l,'cr')};S.run=run;$$('#q,#fn,#fb,#fj,#fy').forEach(i=>i.oninput=()=>{S.crp=1;run()});run()};
+V.pengaturan=()=>{$('#v').innerHTML=`<h2>Pengaturan</h2><div class="card"><label>Nama organisasi/himpunan</label><input id="on" value="${esc(orgName)}"><label>Arsip per halaman</label><select id="pp">${[5,8,15,25].map(n=>`<option ${n==per?'selected':''}>${n}</option>`).join('')}</select><p><button class="btn" id="sv">Simpan</button></p></div>
+ <div class="card"><h3>Data</h3><p class="mu">Data tersimpan di browser ini (IndexedDB). Ekspor metadata secara berkala sebagai cadangan.</p><button class="btn o" id="ex">Ekspor metadata (JSON)</button> <button class="btn o" id="dm">Isi data contoh</button> <button class="btn d" id="cl">Hapus semua data</button></div>`;
+ $('#sv').onclick=()=>{orgName=$('#on').value||'HIMA';per=+$('#pp').value;try{localStorage.setItem('org',orgName)}catch(e){}menu('pengaturan');toast('Pengaturan disimpan')};
+ $('#ex').onclick=()=>{const d=A.map(({file_blob,...r})=>r),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));a.download='metadata-arsip.json';a.click()};
+ $('#dm').onclick=async()=>{const n=new Date().toISOString(),D=[['Proposal Kegiatan Akademik','001/HIMA/2026','Budi Santoso','2026-01-10','Surat Keluar',BID[0][0]],['Laporan Penelitian','002/HIMA/2026','Aisyah Rahma','2026-03-05','Surat Masuk',BID[1][0]],['Surat Kegiatan Kaderisasi','015/HIMA/2026','Ahmad Fauzi','2026-11-15','Surat Masuk',BID[2][0]],['Surat Kegiatan Olahraga dan Keagamaan','016/HIMA/2026','Ahmad Maulana','2026-11-20','Surat Keluar',BID[3][0]],['Surat Publikasi dan Media','017/HIMA/2026','Citra Dewi','2026-11-22','Surat Keluar',BID[4][0]]];
+  for(const d of D)await save({bidang:d[5],perihal:d[0],nomor_surat:d[1],nama_pengirim_penerima:d[2],tanggal_surat:d[3],jenis_surat:d[4],keterangan:'Data contoh',nama_file:'contoh.txt',file_path:'arsip/contoh_'+d[1].replace(/\W/g,'')+'.txt',file_type:'text/plain',file_blob:new Blob([d[0]],{type:'text/plain'}),created_at:n,updated_at:n});toast('Data contoh ditambahkan')};
+ $('#cl').onclick=async()=>{if(confirm('Hapus SEMUA arsip? Tindakan ini tidak dapat dibatalkan.')){for(const a of [...A])await del(a.id);toast('Semua data dihapus')}}};
+// ---- events
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-a],[data-nav]');if(!t)return;e.preventDefault();const id=t.dataset.id,a=t.dataset.a;
+ if(t.dataset.nav)return go(t.dataset.nav);
+ if(a=='view')detail(id);
+ else if(a=='edit')formView(byId(id));
+ else if(a=='dl'){const x=byId(id);if(!x?.file_blob)return toast('File tidak tersedia');const l=document.createElement('a');l.href=URL.createObjectURL(x.file_blob);l.download=x.nama_file;l.click()}
+ else if(a=='del'){const x=byId(id);if(confirm('Hapus arsip "'+x.perihal+'"? File dan keempat indeksnya ikut terhapus.')){await del(+id);toast('Arsip dihapus');show(location.hash.slice(1)||'dashboard')}}
+ else if(a=='pg'){S[t.dataset.k+'p']=+t.dataset.p;if(t.dataset.k=='cr')S.run();else if(t.dataset.k=='bd')V[location.hash.slice(1)]();else V.daftar();scrollTo(0,0)}
+ else if(a=='hh'){S.h=S.h==t.dataset.h?'':t.dataset.h;const k=S.s,j=S.j;V.abjad()}
+ else if(a=='logout'){$('#app').style.display='none';$('#lg').style.display='block'}});
+$('#mb').onclick=()=>$('#sd').classList.toggle('open');
+$('#lb').onclick=$('#lp').onkeydown=async ev=>{if(ev.type=='keydown'&&ev.key!='Enter')return;
+ if($('#lu').value=='admin'&&$('#lp').value=='admin123'){$('#lg').style.display='none';$('#app').style.display='block';show(location.hash.slice(1))}else $('#le').textContent='Username atau password salah.'};
+init();
+</script></body></html>

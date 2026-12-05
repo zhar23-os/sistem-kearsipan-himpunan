@@ -37,7 +37,10 @@ iframe,.pv img{width:100%;height:520px;border:1px solid var(--bd);border-radius:
 #tg{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:16px;background:var(--tx);color:var(--bg);padding:9px 14px;border-radius:8px;display:none;z-index:9}
 #mb{display:none}
 @media(max-width:760px){aside{transform:translateX(-100%);transition:.2s;z-index:5}aside.open{transform:none}main{margin-left:0;padding:14px}#mb{display:inline-block;margin-bottom:10px}}
-</style></head><body>
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
 <div id="lg"><div class="card"><h2>Kearsipan Digital</h2><p class="mu">Satu Arsip, Empat Sistem Indeks, Satu Sumber Data.</p>
 <label>Username</label><input id="lu" value="admin"><label>Password</label><input id="lp" type="password" value="admin123">
 <p class="err" id="le"></p><button class="btn" style="width:100%" id="lb">Masuk</button><p class="mu" style="font-size:12px">Demo: admin / admin123</p></div></div>
@@ -46,6 +49,15 @@ iframe,.pv img{width:100%;height:520px;border:1px solid var(--bd);border-radius:
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let db=null,A=[],S={},orgName='HIMA',per=8;
+
+const SUPABASE_URL = 'https://imulxvwpgzwtimoejubu.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_sEmPDpo7fqXnH9uXPQQa-w_YwQmSDsp';
+
+const supabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const fd=d=>{if(!d)return'-';const[y,m,t]=d.split('-');return +t+' '+MN[m-1]+' '+y};
@@ -54,7 +66,7 @@ const toast=m=>{const t=$('#tg');t.textContent=m;t.style.display='block';setTime
 const req=r=>new Promise((s,j)=>{r.onsuccess=()=>s(r.result);r.onerror=()=>j(r.error)});
 const st=m=>db.transaction('arsip',m).objectStore('arsip');
 async function init(){try{db=await new Promise((r,j)=>{const q=indexedDB.open('arsip-db',1);q.onupgradeneeded=()=>q.result.createObjectStore('arsip',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});A=await req(st('readonly').getAll())}catch(e){db=null}
- try{orgName=localStorage.getItem('org')||'HIMA'}catch(e){}}
+ try{orgName=localStorage.getItem('org')||'HIMAK'}catch(e){}}
 async function save(r){if(db){r.id=await req(st('readwrite').put(r))}else if(!r.id){r.id=Date.now();A.push(r)}
  if(!A.includes(r)){const i=A.findIndex(x=>x.id==r.id);i<0?A.push(r):A[i]=r}}
 async function del(id){if(db)await req(st('readwrite').delete(id));A=A.filter(x=>x.id!=id)}
@@ -80,19 +92,19 @@ function show(v){v=v||'dashboard';menu(v);$('#sd').classList.remove('open');(V[v
 const V={};
 V.dashboard=()=>{const now=new Date().toISOString().slice(0,7),th=A.filter(a=>a.tanggal_surat.startsWith(now)).length,
  mk=A.filter(a=>a.jenis_surat=='Surat Masuk').length,kl=A.length-mk,yr={};A.forEach(a=>{const y=a.tanggal_surat.slice(0,4);yr[y]=(yr[y]||0)+1});const mx=Math.max(1,...Object.values(yr));
- $('#v').innerHTML=`<h2>Dashboard</h2><div class="card"><div class="row"><input id="q" placeholder="Cari arsip: perihal, nomor, nama, tanggal…"><button class="btn" style="flex:0" id="qb">Cari</button></div></div>
+ $('#v').innerHTML=`<h2>Dashboard</h2><div class="card"><div class="row"><input type="text" id="dashboard-q" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cari arsip: perihal, nomor, nama, tanggal…"><button class="btn" style="flex:0" id="qb" type="button">Cari</button></div></div>
  <div class="grid"><div class="st"><b>${A.length}</b><span>Total arsip</span></div><div class="st"><b>${mk}</b><span>Surat masuk</span></div><div class="st"><b>${kl}</b><span>Surat keluar</span></div><div class="st"><b>${th}</b><span>Arsip bulan ini</span></div></div>
  <div class="row"><div class="card"><h3>Arsip per tahun</h3>${Object.keys(yr).sort().map(y=>`<div class="bar"><span style="width:44px">${y}</span><i style="width:${yr[y]/mx*70}%"></i><b>${yr[y]}</b></div>`).join('')||'<p class="mu">Belum ada data.</p>'}</div>
  <div class="card"><h3>Statistik jenis surat</h3><div class="bar"><span style="width:90px">Surat Masuk</span><i style="width:${A.length?mk/A.length*60:0}%"></i><b>${mk}</b></div><div class="bar"><span style="width:90px">Surat Keluar</span><i style="width:${A.length?kl/A.length*60:0}%"></i><b>${kl}</b></div></div></div>
  <h3>Arsip Berdasarkan Bidang</h3><div class="grid">${BID.map(b=>`<div class="st" style="cursor:pointer" data-nav="${b[2]}"><b>${A.filter(a=>a.bidang==b[0]).length}</b><span>${b[1]} (arsip)</span></div>`).join('')}</div>${A.some(a=>!a.bidang)?`<p class="mu">${A.filter(a=>!a.bidang).length} arsip lama belum memiliki bidang. Buka Edit untuk menetapkannya.</p>`:''}<div class="card"><h3>Arsip terbaru</h3>${A.length?`<div class="tw"><table>`+[...A].sort((a,b)=>b.id-a.id).slice(0,5).map(a=>`<tr><td class="w">${esc(a.perihal)}</td><td>${esc(a.nomor_surat)}</td><td>${fd(a.tanggal_surat)}</td><td><button class="btn o s" data-a="view" data-id="${a.id}">Lihat</button></td></tr>`).join('')+`</table></div>`:'<p class="mu">Belum ada arsip. Mulai dengan Upload Arsip.</p>'}</div>`;
- const f=()=>{S={q:$('#q').value};go('cari',true)};$('#qb').onclick=f;$('#q').onkeydown=e=>e.key=='Enter'&&f()};
+ const dq=$('#dashboard-q');const f=()=>{S={q:dq.value};go('cari',true)};$('#qb').addEventListener('click',f);dq.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();f()}})};
 V.daftar=()=>{$('#v').innerHTML=`<h2>Semua Arsip</h2><div class="card" id="r"></div>`;$('#r').innerHTML=tbl(sortNew(A),'dl')};
 function bidangView(k){const b=BID.find(x=>x[2]==k),base=b?A.filter(a=>a.bidang==b[0]):A;$('#v').innerHTML=`<h2>${b?esc(b[0]):'Semua Bidang'}</h2>`+(b?'':`<div class="grid">${BID.map(x=>`<div class="st" style="cursor:pointer" data-nav="${x[2]}"><b>${A.filter(a=>a.bidang==x[0]).length}</b><span>${x[1]}</span></div>`).join('')}</div>`)+`<div class="card" id="r"></div>`;$('#r').innerHTML=tbl(sortNew(base),'bd')}
 ['bidang-semua',...BID.map(b=>b[2])].forEach(k=>V[k]=()=>bidangView(k));
 function formView(rec){const e=!!rec;rec=rec||{jenis_surat:'Surat Masuk'};
  $('#v').innerHTML=`<h2>${e?'Edit Arsip':'Upload Arsip'}</h2><div class="card"><form id="f" onsubmit="return false">
  ${e?`<p class="mu">File: <b>${esc(rec.nama_file)}</b> (tersimpan satu kali, tidak diubah saat edit)</p>`:`<label>Upload File *</label><input type="file" id="fl">`}
- <label>Bidang/Divisi Pemilik Arsip *</label><select id="bd"><option value="">-- Pilih bidang --</option>${BID.map(b=>`<option value="${esc(b[0])}" ${rec.bidang==b[0]?'selected':''}>${esc(b[0])}</option>`).join('')}</select><label>Perihal Surat *</label><input id="pf" value="${esc(rec.perihal)}"><div class="row"><div><label>Nomor Surat *</label><input id="nm" value="${esc(rec.nomor_surat)}" placeholder="015/HIMA/2026"></div>
+ <label>Bidang/Divisi Pemilik Arsip *</label><select id="bd"><option value="">-- Pilih bidang --</option>${BID.map(b=>`<option value="${esc(b[0])}" ${rec.bidang==b[0]?'selected':''}>${esc(b[0])}</option>`).join('')}</select><label>Perihal Surat *</label><input id="pf" value="${esc(rec.perihal)}"><div class="row"><div><label>Nomor Surat *</label><input id="nm" value="${esc(rec.nomor_surat)}" placeholder="015/HIMAK/2026"></div>
  <div><label>Nama Pengirim/Penerima *</label><input id="nn" value="${esc(rec.nama_pengirim_penerima)}"></div></div>
  <div class="row"><div><label>Tanggal Surat *</label><input type="date" id="tg2" value="${esc(rec.tanggal_surat)}"></div>
  <div><label>Jenis Surat *</label><select id="js"><option ${rec.jenis_surat=='Surat Masuk'?'selected':''}>Surat Masuk</option><option ${rec.jenis_surat=='Surat Keluar'?'selected':''}>Surat Keluar</option></select></div></div>
@@ -139,7 +151,7 @@ V.cari=()=>{$('#v').innerHTML=`<h2>Pencarian Arsip</h2><div class="card"><label>
   $('#r').innerHTML=tbl(l,'cr')};S.run=run;$$('#q,#fn,#fb,#fj,#fy').forEach(i=>i.oninput=()=>{S.crp=1;run()});run()};
 V.pengaturan=()=>{$('#v').innerHTML=`<h2>Pengaturan</h2><div class="card"><label>Nama organisasi/himpunan</label><input id="on" value="${esc(orgName)}"><label>Arsip per halaman</label><select id="pp">${[5,8,15,25].map(n=>`<option ${n==per?'selected':''}>${n}</option>`).join('')}</select><p><button class="btn" id="sv">Simpan</button></p></div>
  <div class="card"><h3>Data</h3><p class="mu">Data tersimpan di browser ini (IndexedDB). Ekspor metadata secara berkala sebagai cadangan.</p><button class="btn o" id="ex">Ekspor metadata (JSON)</button> <button class="btn o" id="dm">Isi data contoh</button> <button class="btn d" id="cl">Hapus semua data</button></div>`;
- $('#sv').onclick=()=>{orgName=$('#on').value||'HIMA';per=+$('#pp').value;try{localStorage.setItem('org',orgName)}catch(e){}menu('pengaturan');toast('Pengaturan disimpan')};
+ $('#sv').onclick=()=>{orgName=$('#on').value||'HIMAK';per=+$('#pp').value;try{localStorage.setItem('org',orgName)}catch(e){}menu('pengaturan');toast('Pengaturan disimpan')};
  $('#ex').onclick=()=>{const d=A.map(({file_blob,...r})=>r),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));a.download='metadata-arsip.json';a.click()};
  $('#dm').onclick=async()=>{const n=new Date().toISOString(),D=[['Proposal Kegiatan Akademik','001/HIMA/2026','Budi Santoso','2026-01-10','Surat Keluar',BID[0][0]],['Laporan Penelitian','002/HIMA/2026','Aisyah Rahma','2026-03-05','Surat Masuk',BID[1][0]],['Surat Kegiatan Kaderisasi','015/HIMA/2026','Ahmad Fauzi','2026-11-15','Surat Masuk',BID[2][0]],['Surat Kegiatan Olahraga dan Keagamaan','016/HIMA/2026','Ahmad Maulana','2026-11-20','Surat Keluar',BID[3][0]],['Surat Publikasi dan Media','017/HIMA/2026','Citra Dewi','2026-11-22','Surat Keluar',BID[4][0]]];
   for(const d of D)await save({bidang:d[5],perihal:d[0],nomor_surat:d[1],nama_pengirim_penerima:d[2],tanggal_surat:d[3],jenis_surat:d[4],keterangan:'Data contoh',nama_file:'contoh.txt',file_path:'arsip/contoh_'+d[1].replace(/\W/g,'')+'.txt',file_type:'text/plain',file_blob:new Blob([d[0]],{type:'text/plain'}),created_at:n,updated_at:n});toast('Data contoh ditambahkan')};

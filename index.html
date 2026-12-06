@@ -166,7 +166,18 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a],[
  else if(a=='del'){const x=byId(id);if(confirm('Hapus arsip "'+x.perihal+'"? File dan keempat indeksnya ikut terhapus.')){await del(+id);toast('Arsip dihapus');show(location.hash.slice(1)||'dashboard')}}
  else if(a=='pg'){S[t.dataset.k+'p']=+t.dataset.p;if(t.dataset.k=='cr')S.run();else if(t.dataset.k=='bd')V[location.hash.slice(1)]();else V.daftar();scrollTo(0,0)}
  else if(a=='hh'){S.h=S.h==t.dataset.h?'':t.dataset.h;const k=S.s,j=S.j;V.abjad()}
- else if(a=='logout'){$('#app').style.display='none';$('#lg').style.display='block'}});
+ else if(a=='logout'){
+  supabaseClient.auth.signOut().then(({error})=>{
+    if(error){
+      console.error('Supabase logout error:',error);
+      alert('Gagal keluar: '+error.message);
+      return;
+    }
+    $('#app').style.display='none';
+    $('#lg').style.display='block';
+    $('#lp').value='';
+  });
+}});
 $('#mb').onclick=()=>$('#sd').classList.toggle('open');
 
 async function loginSupabase() {

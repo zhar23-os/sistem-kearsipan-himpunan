@@ -42,8 +42,9 @@ iframe,.pv img{width:100%;height:520px;border:1px solid var(--bd);border-radius:
 </head>
 <body>
 <div id="lg"><div class="card"><h2>Kearsipan Digital</h2><p class="mu">Satu Arsip, Empat Sistem Indeks, Satu Sumber Data.</p>
-<label>Username</label><input id="lu" value="admin"><label>Password</label><input id="lp" type="password" value="admin123">
-<p class="err" id="le"></p><button class="btn" style="width:100%" id="lb">Masuk</button><p class="mu" style="font-size:12px">Demo: admin / admin123</p></div></div>
+<label>Email</label><input id="lu" type="email" placeholder="Masukkan email admin">
+<label>Password</label><input id="lp" type="password" placeholder="Masukkan password">
+<p class="err" id="le"></p><button class="btn" style="width:100%" id="lb">Masuk</button></div></div>
 <div id="app"><aside id="sd"></aside><main><button class="btn o s" id="mb">☰ Menu</button><div id="v"></div></main></div>
 <div id="tg"></div>
 <script>
@@ -167,7 +168,46 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a],[
  else if(a=='hh'){S.h=S.h==t.dataset.h?'':t.dataset.h;const k=S.s,j=S.j;V.abjad()}
  else if(a=='logout'){$('#app').style.display='none';$('#lg').style.display='block'}});
 $('#mb').onclick=()=>$('#sd').classList.toggle('open');
-$('#lb').onclick=$('#lp').onkeydown=async ev=>{if(ev.type=='keydown'&&ev.key!='Enter')return;
- if($('#lu').value=='admin'&&$('#lp').value=='admin123'){$('#lg').style.display='none';$('#app').style.display='block';show(location.hash.slice(1))}else $('#le').textContent='Username atau password salah.'};
+
+async function loginSupabase() {
+  const email = $('#lu').value.trim();
+  const password = $('#lp').value;
+  const button = $('#lb');
+
+  $('#le').textContent = '';
+
+  if (!email || !password) {
+    $('#le').textContent = 'Email dan password wajib diisi.';
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'Memproses...';
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  button.disabled = false;
+  button.textContent = 'Masuk';
+
+  if (error) {
+    $('#le').textContent = 'Login gagal: ' + error.message;
+    console.error('Supabase login error:', error);
+    return;
+  }
+
+  $('#lg').style.display = 'none';
+  $('#app').style.display = 'block';
+  show(location.hash.slice(1) || 'dashboard');
+}
+
+$('#lb').addEventListener('click', loginSupabase);
+
+$('#lp').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter') loginSupabase();
+});
+
 init();
 </script></body></html>

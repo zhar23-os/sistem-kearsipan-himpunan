@@ -68,9 +68,131 @@ const req=r=>new Promise((s,j)=>{r.onsuccess=()=>s(r.result);r.onerror=()=>j(r.e
 const st=m=>db.transaction('arsip',m).objectStore('arsip');
 async function init(){try{db=await new Promise((r,j)=>{const q=indexedDB.open('arsip-db',1);q.onupgradeneeded=()=>q.result.createObjectStore('arsip',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});A=await req(st('readonly').getAll())}catch(e){db=null}
  try{orgName=localStorage.getItem('org')||'HIMAK'}catch(e){}}
-async function save(r){if(db){r.id=await req(st('readwrite').put(r))}else if(!r.id){r.id=Date.now();A.push(r)}
- if(!A.includes(r)){const i=A.findIndex(x=>x.id==r.id);i<0?A.push(r):A[i]=r}}
-async function del(id){if(db)await req(st('readwrite').delete(id));A=A.filter(x=>x.id!=id)}
+async function loadArchivesFromSupabase() {
+  const { data, error } = await supabaseClient
+    .from('arsip')
+    .select('*')
+    .order('tanggal_surat', { ascending: false });
+
+  if (error) {
+    throw error;
+  }
+
+  A = (data || []).map(a => ({
+    ...a,
+    file_blob: null
+  }));
+}
+ 
+async function save(r) {
+  let uploadedPath = null;
+
+  try {
+    // Ambil identitas admin yang sedang login
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+    if (!userData.user) throw new Error('Admin belum login.');
+
+    // Jika ada file baru, unggah ke Supabase Storage
+    if (r.file_blob) {
+      const safeName = r.nama_file.replace(/[^\w.-]/g, '_');
+      const path = userData.user.id + '/' + Date.now() + '_' + safeName;
+
+      const { error: uploadError } = await supabaseClient
+        .storage
+        .from('arsip-files')
+        .upload(path, r.file_blob, {
+          contentType: r.file_type || 'application/octet-stream'
+        });
+
+      if (uploadError) throw uploadError;
+
+      uploadedPath = path;
+      r.file_path = path;
+    }
+
+    // Siapkan metadata untuk tabel Supabase
+    const payload = {
+      bidang: r.bidang,
+      nama_file: r.nama_file,
+      file_path: r.file_path,
+      file_type: r.file_type,
+      perihal: r.perihal,
+      nomor_surat: r.nomor_surat,
+      nama_pengirim_penerima: r.nama_pengirim_penerima,
+      tanggal_surat: r.tanggal_surat,
+      jenis_surat: r.jenis_surat,
+      keterangan: r.keterangan,
+      created_at: r.created_at,
+      updated_at: r.updated_at
+    };
+
+    if (r.id) payload.id = r.id;
+
+    // Simpan metadata ke tabel arsip
+    const { data, error } = await supabaseClient
+      .from('arsip')
+      .upsert(payload)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    // Perbarui daftar arsip di aplikasi
+    Object.assign(r, data, { file_blob: null });
+
+    const index = A.findIndex(a => a.id == r.id);
+
+    if (index < 0) {
+      A.push(r);
+    } else {
+      A[index] = r;
+    }
+
+    return r;
+
+  } catch (error) {
+    // Bersihkan file jika metadata gagal disimpan
+    if (uploadedPath) {
+      await supabaseClient.storage
+        .from('arsip-files')
+        .remove([uploadedPath]);
+    }
+
+    throw error;
+  }
+}
+
+async function del(id) {
+  const arsip = byId(id);
+
+  if (!arsip) return;
+
+  // Hapus data arsip dari tabel Supabase
+  const { error } = await supabaseClient
+    .from('arsip')
+    .delete()
+    .eq('id', id);
+
+  if (error) throw error;
+
+  // Hapus file dari Supabase Storage jika ada
+  if (arsip.file_path) {
+    const { error: fileError } = await supabaseClient
+      .storage
+      .from('arsip-files')
+      .remove([arsip.file_path]);
+
+    if (fileError) {
+      console.error('Gagal menghapus file:', fileError);
+    }
+  }
+
+  // Perbarui daftar arsip di aplikasi
+  A = A.filter(x => x.id != id);
+}
 // ---- 4 indeks diturunkan dari metadata; semuanya hanya menyimpan ID arsip yang sama
 const huruf=a=>((a.nama_pengirim_penerima||'?').trim()[0]||'?').toUpperCase();
 function buildIndex(){const ix={abjad:{},nomor:{},nama:{},tanggal:{}};
@@ -120,12 +242,87 @@ function formView(rec){const e=!!rec;rec=rec||{jenis_surat:'Surat Masuk'};
   try{await save(rec)}catch(x){$('#er').textContent='Gagal menyimpan: '+x.message;return}
   toast(e?'Metadata dan 4 indeks diperbarui':'Arsip tersimpan dan diindeks (abjad, nomor, nama, tanggal)');detail(rec.id)}}
 V.upload=()=>formView();
-function detail(id){const a=byId(id);if(!a)return go('daftar');menu('daftar');const b=a.file_blob,u=b?URL.createObjectURL(b):'',t=a.file_type||'';
- const pv=!b?'<p class="mu">File tidak tersedia.</p>':t.includes('pdf')?`<iframe src="${u}"></iframe>`:t.startsWith('image')?`<div class="pv"><img src="${u}"></div>`:`<p class="mu">Preview tidak tersedia untuk tipe ini. Gunakan Download.</p>`;
- $('#v').innerHTML=`<h2>Detail Arsip <small class="mu">#${a.id}</small></h2><div class="card">${pv}</div><div class="card"><table>
- ${[['Bidang Pemilik Arsip',a.bidang||'-'],['Perihal',a.perihal],['Nomor Surat',a.nomor_surat],['Pengirim/Penerima',a.nama_pengirim_penerima],['Tanggal',fd(a.tanggal_surat)],['Jenis Surat',a.jenis_surat],['Keterangan',a.keterangan||'-'],['File',a.nama_file]].map(r=>`<tr><th style="width:170px">${r[0]}</th><td class="w">${esc(r[1])}</td></tr>`).join('')}</table>
- <p><button class="btn" data-a="dl" data-id="${a.id}">Download</button> <button class="btn o" data-a="edit" data-id="${a.id}">Edit</button> <button class="btn o" data-nav="daftar">Kembali</button></p></div>
- <div class="card"><h3>Indeks Kearsipan <span class="tag">ID arsip sama: ${a.id}</span></h3><div class="ix"><div><small>Bidang</small>${esc(a.bidang?bs(a.bidang):'-')}</div><div><small>Abjad</small>${esc(huruf(a))}</div><div><small>Nomor</small>${esc(a.nomor_surat)}</div><div><small>Nama</small>${esc(a.nama_pengirim_penerima)}</div><div><small>Tanggal</small>${fd(a.tanggal_surat)}</div></div></div>`}
+async function detail(id) {
+  const a = byId(id);
+
+  if (!a) return go('daftar');
+
+  menu('daftar');
+
+  $('#v').innerHTML = `
+    <h2>Memuat detail arsip...</h2>
+    <p class="mu">Sedang mengambil file dari penyimpanan.</p>
+  `;
+
+  let u = '';
+  const t = a.file_type || '';
+
+  if (a.file_path) {
+    const { data, error } = await supabaseClient
+      .storage
+      .from('arsip-files')
+      .createSignedUrl(a.file_path, 60);
+
+    if (error) {
+      $('#v').innerHTML = `
+        <h2>Detail Arsip</h2>
+        <p class="err">Gagal memuat file: ${esc(error.message)}</p>
+      `;
+      return;
+    }
+
+    u = data.signedUrl;
+  }
+
+  const pv = !u
+    ? '<p class="mu">File tidak tersedia.</p>'
+    : t.includes('pdf')
+      ? `<iframe src="${u}"></iframe>`
+      : t.startsWith('image')
+        ? `<div class="pv"><img src="${u}"></div>`
+        : '<p class="mu">Preview tidak tersedia untuk tipe ini. Gunakan Download.</p>';
+
+  $('#v').innerHTML = `
+    <h2>Detail Arsip <small class="mu">#${a.id}</small></h2>
+    <div class="card">${pv}</div>
+    <div class="card">
+      <table>
+        ${[
+          ['Bidang Pemilik Arsip', a.bidang || '-'],
+          ['Perihal', a.perihal],
+          ['Nomor Surat', a.nomor_surat],
+          ['Pengirim/Penerima', a.nama_pengirim_penerima],
+          ['Tanggal', fd(a.tanggal_surat)],
+          ['Jenis Surat', a.jenis_surat],
+          ['Keterangan', a.keterangan || '-'],
+          ['File', a.nama_file]
+        ].map(r => `
+          <tr>
+            <th style="width:170px">${r[0]}</th>
+            <td class="w">${esc(r[1])}</td>
+          </tr>
+        `).join('')}
+      </table>
+
+      <p>
+        <button class="btn" data-a="dl" data-id="${a.id}">Download</button>
+        <button class="btn o" data-a="edit" data-id="${a.id}">Edit</button>
+        <button class="btn o" data-nav="daftar">Kembali</button>
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>Indeks Kearsipan <span class="tag">ID arsip sama: ${a.id}</span></h3>
+      <div class="ix">
+        <div><small>Bidang</small>${esc(a.bidang ? bs(a.bidang) : '-')}</div>
+        <div><small>Abjad</small>${esc(huruf(a))}</div>
+        <div><small>Nomor</small>${esc(a.nomor_surat)}</div>
+        <div><small>Nama</small>${esc(a.nama_pengirim_penerima)}</div>
+        <div><small>Tanggal</small>${fd(a.tanggal_surat)}</div>
+      </div>
+    </div>
+  `;
+}
 function filt(inputs,fn,key){ $$(inputs).forEach(i=>i.oninput=()=>{S[key+'p']=1;fn()}) }
 V.abjad=()=>{const ix=buildIndex();S.h=S.h||'';
  $('#v').innerHTML=`<h2>Sistem Abjad</h2><div class="card"><p class="mu">Dikelompokkan berdasarkan huruf awal nama pengirim/penerima.</p><div class="al">`+'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(h=>`<button class="${S.h==h?'on':''} ${ix.abjad[h]?'':'z'}" data-a="hh" data-h="${h}" title="${(ix.abjad[h]||[]).length} arsip">${h}</button>`).join('')+
@@ -162,8 +359,42 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a],[
  if(t.dataset.nav)return go(t.dataset.nav);
  if(a=='view')detail(id);
  else if(a=='edit')formView(byId(id));
- else if(a=='dl'){const x=byId(id);if(!x?.file_blob)return toast('File tidak tersedia');const l=document.createElement('a');l.href=URL.createObjectURL(x.file_blob);l.download=x.nama_file;l.click()}
- else if(a=='del'){const x=byId(id);if(confirm('Hapus arsip "'+x.perihal+'"? File dan keempat indeksnya ikut terhapus.')){await del(+id);toast('Arsip dihapus');show(location.hash.slice(1)||'dashboard')}}
+ else if(a=='dl'){
+  const x = byId(id);
+
+  if (!x?.file_path) {
+    return toast('File tidak tersedia');
+  }
+
+  const { data, error } = await supabaseClient
+    .storage
+    .from('arsip-files')
+    .createSignedUrl(x.file_path, 60);
+
+  if (error) {
+    return toast('Gagal membuka file: ' + error.message);
+  }
+
+  const link = document.createElement('a');
+  link.href = data.signedUrl;
+  link.download = x.nama_file;
+  link.target = '_blank';
+  link.click();
+}
+ else if(a=='del'){
+  const x = byId(id);
+
+  if (x && confirm('Hapus arsip "' + x.perihal + '"? File dan keempat indeksnya ikut terhapus.')) {
+    try {
+      await del(+id);
+      toast('Arsip berhasil dihapus');
+      show(location.hash.slice(1) || 'dashboard');
+    } catch (error) {
+      console.error('Gagal menghapus arsip:', error);
+      toast('Gagal menghapus arsip: ' + error.message);
+    }
+  }
+}
  else if(a=='pg'){S[t.dataset.k+'p']=+t.dataset.p;if(t.dataset.k=='cr')S.run();else if(t.dataset.k=='bd')V[location.hash.slice(1)]();else V.daftar();scrollTo(0,0)}
  else if(a=='hh'){S.h=S.h==t.dataset.h?'':t.dataset.h;const k=S.s,j=S.j;V.abjad()}
  else if(a=='logout'){
@@ -206,6 +437,14 @@ async function loginSupabase() {
   if (error) {
     $('#le').textContent = 'Login gagal: ' + error.message;
     console.error('Supabase login error:', error);
+    return;
+  }
+
+  try {
+    await loadArchivesFromSupabase();
+  } catch (err) {
+    $('#le').textContent = 'Gagal mengambil data arsip: ' + err.message;
+    console.error('Supabase load error:', err);
     return;
   }
 

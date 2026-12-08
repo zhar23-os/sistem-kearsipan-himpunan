@@ -45,6 +45,24 @@ iframe,.pv img{width:100%;height:520px;border:1px solid var(--bd);border-radius:
 <label>Email</label><input id="lu" type="email" placeholder="Masukkan email admin">
 <label>Password</label><input id="lp" type="password" placeholder="Masukkan password">
 <p class="err" id="le"></p><button class="btn" style="width:100%" id="lb">Masuk</button></div></div>
+<div id="invitePasswordPage" style="display:none">
+  <div class="card">
+    <h2>Buat Password Akun</h2>
+    <p class="mu">Silakan buat password untuk akun kearsipanmu.</p>
+
+    <label>Password Baru</label>
+    <input id="newPassword" type="password" placeholder="Masukkan password baru">
+
+    <label>Konfirmasi Password</label>
+    <input id="confirmPassword" type="password" placeholder="Ulangi password baru">
+
+    <p class="err" id="passwordError"></p>
+
+    <button class="btn" style="width:100%" id="savePasswordButton">
+      Simpan Password
+    </button>
+  </div>
+</div>
 <div id="app"><aside id="sd"></aside><main><button class="btn o s" id="mb">☰ Menu</button><div id="v"></div></main></div>
 <div id="tg"></div>
 <script>
@@ -58,6 +76,17 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  const params = new URLSearchParams(window.location.hash.substring(1));
+  const inviteType = params.get('type') === 'invite';
+
+  if (inviteType && session) {
+    $('#lg').style.display = 'none';
+    $('#app').style.display = 'none';
+    $('#invitePasswordPage').style.display = 'block';
+  }
+});
 
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -485,6 +514,54 @@ async function loginSupabase() {
   $('#app').style.display = 'block';
   show(location.hash.slice(1) || 'dashboard');
 }
+
+async function saveInvitePassword() {
+  const password = $('#newPassword').value;
+  const confirmPassword = $('#confirmPassword').value;
+  const button = $('#savePasswordButton');
+  const errorBox = $('#passwordError');
+
+  errorBox.textContent = '';
+
+  if (!password || !confirmPassword) {
+    errorBox.textContent = 'Semua kolom wajib diisi.';
+    return;
+  }
+
+  if (password.length < 6) {
+    errorBox.textContent = 'Password minimal 6 karakter.';
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    errorBox.textContent = 'Konfirmasi password tidak sama.';
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'Menyimpan...';
+
+  const { error } = await supabaseClient.auth.updateUser({
+    password: password
+  });
+
+  button.disabled = false;
+  button.textContent = 'Simpan Password';
+
+  if (error) {
+    errorBox.textContent = 'Gagal menyimpan password: ' + error.message;
+    return;
+  }
+
+  alert('Password berhasil dibuat. Silakan login menggunakan password baru.');
+
+  $('#invitePasswordPage').style.display = 'none';
+  $('#lg').style.display = 'block';
+  $('#newPassword').value = '';
+  $('#confirmPassword').value = '';
+}
+
+$('#savePasswordButton').onclick = saveInvitePassword;
 
 $('#lb').addEventListener('click', loginSupabase);
 

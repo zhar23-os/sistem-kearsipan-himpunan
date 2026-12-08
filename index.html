@@ -170,13 +170,25 @@ async function del(id) {
 
   if (!arsip) return;
 
+  // Pastikan hanya pemilik arsip yang bisa menghapus
+  if (arsip.user_id !== currentUserId) {
+    throw new Error('Kamu tidak memiliki izin untuk menghapus arsip ini.');
+  }
+
   // Hapus data arsip dari tabel Supabase
-  const { error } = await supabaseClient
+  const { data, error } = await supabaseClient
     .from('arsip')
     .delete()
-    .eq('id', id);
+    .eq('id', id)
+    .eq('user_id', currentUserId)
+    .select('id')
+    .maybeSingle();
 
   if (error) throw error;
+
+  if (!data) {
+    throw new Error('Arsip tidak terhapus. Periksa hak akses akun kamu.');
+  }
 
   // Hapus file dari Supabase Storage jika ada
   if (arsip.file_path) {
@@ -203,8 +215,11 @@ const lc=s=>String(s||'').toLowerCase();const BID=[['Akademik','Akademik','bidan
 function tbl(list,key){const p=S[key+'p']||1,n=Math.max(1,Math.ceil(list.length/per));const pg=Math.min(p,n);const rows=list.slice((pg-1)*per,pg*per);
  if(!list.length)return'<p class="mu">Tidak ada arsip ditemukan.</p>';
  return`<div class="tw"><table><tr><th>No</th><th>Bidang</th><th>Perihal</th><th>Nomor Surat</th><th>Pengirim/Penerima</th><th>Tanggal</th><th>Jenis</th><th>File</th><th>Aksi</th></tr>`+
- rows.map((a,i)=>`<tr><td>${(pg-1)*per+i+1}</td><td><span class="tag">${esc(a.bidang?bs(a.bidang):'-')}</span></td><td class="w">${esc(a.perihal)}</td><td>${esc(a.nomor_surat)}</td><td>${esc(a.nama_pengirim_penerima)}</td><td>${fd(a.tanggal_surat)}</td><td><span class="tag ${a.jenis_surat=='Surat Keluar'?'k':''}">${esc(a.jenis_surat)}</span></td><td>${esc(a.nama_file)}</td><td>
- <button class="btn o s" data-a="view" data-id="${a.id}">Lihat</button> <button class="btn o s" data-a="dl" data-id="${a.id}">Download</button> <button class="btn o s" data-a="edit" data-id="${a.id}">Edit</button> <button class="btn d s" data-a="del" data-id="${a.id}">Hapus</button></td></tr>`).join('')+
+ rows.map((a,i)=>{
+ const isOwner = a.user_id === currentUserId;
+ return `<tr><td>${(pg-1)*per+i+1}</td><td><span class="tag">${esc(a.bidang?bs(a.bidang):'-')}</span></td><td class="w">${esc(a.perihal)}</td><td>${esc(a.nomor_surat)}</td><td>${esc(a.nama_pengirim_penerima)}</td><td>${fd(a.tanggal_surat)}</td><td><span class="tag ${a.jenis_surat=='Surat Keluar'?'k':''}">${esc(a.jenis_surat)}</span></td><td>${esc(a.nama_file)}</td><td>
+ <button class="btn o s" data-a="view" data-id="${a.id}">Lihat</button> <button class="btn o s" data-a="dl" data-id="${a.id}">Download</button> ${isOwner ? `<button class="btn o s" data-a="edit" data-id="${a.id}">Edit</button>` : ''} ${isOwner ? `<button class="btn d s" data-a="del" data-id="${a.id}">Hapus</button>` : ''}</td></tr>`;
+}).join('')+
  `</table></div><div class="pg">`+(n>1?Array.from({length:n},(_,i)=>`<button class="${i+1==pg?'on':''}" data-a="pg" data-k="${key}" data-p="${i+1}">${i+1}</button>`).join(''):'')+`</div><p class="mu" style="text-align:center;margin:6px 0 0">${list.length} arsip</p>`}
 const sortNew=l=>[...l].sort((a,b)=>b.tanggal_surat.localeCompare(a.tanggal_surat));
 // ---- views
@@ -246,6 +261,9 @@ async function detail(id) {
   const a = byId(id);
 
   if (!a) return go('daftar');
+
+const { data: userData } = await supabaseClient.auth.getUser();
+const canManage = userData.user && a.user_id === userData.user.id;
 
   menu('daftar');
 
@@ -306,7 +324,7 @@ async function detail(id) {
 
       <p>
         <button class="btn" data-a="dl" data-id="${a.id}">Download</button>
-        <button class="btn o" data-a="edit" data-id="${a.id}">Edit</button>
+        ${canManage ? `<button class="btn o" data-a="edit" data-id="${a.id}">Edit</button>` : ''}
         <button class="btn o" data-nav="daftar">Kembali</button>
       </p>
     </div>
@@ -358,7 +376,13 @@ V.pengaturan=()=>{$('#v').innerHTML=`<h2>Pengaturan</h2><div class="card"><label
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-a],[data-nav]');if(!t)return;e.preventDefault();const id=t.dataset.id,a=t.dataset.a;
  if(t.dataset.nav)return go(t.dataset.nav);
  if(a=='view')detail(id);
- else if(a=='edit')formView(byId(id));
+ else if(a=='edit'){
+  const x = byId(id);
+  if (!x || x.user_id !== currentUserId) {
+    return toast('Kamu tidak memiliki izin untuk mengedit arsip ini.');
+  }
+  formView(x);
+}
  else if(a=='dl'){
   const x = byId(id);
 
@@ -384,7 +408,11 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a],[
  else if(a=='del'){
   const x = byId(id);
 
-  if (x && confirm('Hapus arsip "' + x.perihal + '"? File dan keempat indeksnya ikut terhapus.')) {
+  if (!x || x.user_id !== currentUserId) {
+    return toast('Kamu tidak memiliki izin untuk menghapus arsip ini.');
+  }
+
+  if (confirm('Hapus arsip "' + x.perihal + '"? File dan keempat indeksnya ikut terhapus.')) {
     try {
       await del(+id);
       toast('Arsip berhasil dihapus');
@@ -404,12 +432,15 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a],[
       alert('Gagal keluar: '+error.message);
       return;
     }
+    currentUserId = null;
     $('#app').style.display='none';
     $('#lg').style.display='block';
     $('#lp').value='';
   });
 }});
 $('#mb').onclick=()=>$('#sd').classList.toggle('open');
+
+let currentUserId = null;
 
 async function loginSupabase() {
   const email = $('#lu').value.trim();
@@ -439,6 +470,8 @@ async function loginSupabase() {
     console.error('Supabase login error:', error);
     return;
   }
+
+  currentUserId = data.user.id;
 
   try {
     await loadArchivesFromSupabase();
